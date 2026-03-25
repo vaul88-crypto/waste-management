@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load index %}
+{% block content %}
+
+<div id="home" class="container-fluid" style="margin:0; padding:0">
+    <div class="container">
+        <div class="row" style="margin-top: 20px;">
+
+            {% if latest_record %}
+                {% for row in latest_record %}
+                    <div class="col-md-4 mb-3">
+                        <a href="/details/{{ row.dustbin_id }}/" class="thumbnail text-center">
+
+                            <h3>Dustbin: {{ row.dustbin_id }}</h3>
+
+                            <canvas id="chart{{ forloop.counter }}"></canvas>
+
+                        </a>
+                    </div>
+
+                    <!-- Chart Config -->
+                    <script>
+                        const config{{ forloop.counter }} = 
+                        {
+                            type: 'doughnut',
+                            data:
+                             {
+                                datasets: [{
+                                    data: 
+                                    [
+                                        {{ filled|get_at_index:forloop.counter0|default:0 }},
+                                        {{ empty|get_at_index:forloop.counter0|default:0 }}
+                                    ],
+                                    backgroundColor:
+                                    [
+                                        {% if row.level > 80 %}
+                                            '#ff0000',
+                                            '#ffe5e5'
+                                        {% else %}
+                                            '#1919ff',
+                                            '#e5e5ff'
+                                        {% endif %}
+                                    ]
+                                }],
+                                labels: ['Filled', 'Empty']
+                            },
+                            options: 
+                            {
+                                responsive: true,
+                                plugins: 
+                                {
+                                    legend: 
+                                    {
+                                        position: 'bottom'
+                                    },
+                                    title: {
+                                        display: true,
+                                        text: 'Garbage Level ({{ row.level }}%)'
+                                    }
+                                }
+                            }
+                        };
+                    </script>
+
+                {% endfor %}
+
+            {% else %}
+                <h2 class="text-center">No data available</h2>
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+<!-- Render Charts -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    {% for row in latest_record %}
+        const ctx{{ forloop.counter }} = document
+            .getElementById("chart{{ forloop.counter }}");
+
+        if (ctx{{ forloop.counter }}) {
+            new Chart(ctx{{ forloop.counter }}, config{{ forloop.counter }});
+        }
+    {% endfor %}
+
+});
+</script>
+
+<!-- Auto Refresh -->
+<script>
+    setTimeout(function(){
+        window.location.reload();
+    }, 10000);
+</script>
+
+{% endblock %}
